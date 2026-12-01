@@ -274,7 +274,7 @@ fun AppNavigation() {
             com.example.tasky.ui.HomeScreen(
                 viewModel = homeViewModel,
                 onNavigateToCreateJob = { navController.navigate("create_job") },
-                onNavigateToProfile = { navController.navigate("profile") },
+                onNavigateToProfile = { navController.navigate("profile") { launchSingleTop = true } },
                 onJobClick = { jobId -> navController.navigate("job_detail/$jobId") }
             )
         }
