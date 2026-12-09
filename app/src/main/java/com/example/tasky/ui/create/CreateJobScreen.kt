@@ -1,5 +1,6 @@
 package com.example.tasky.ui.create
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.net.Uri
 import android.view.MotionEvent
@@ -17,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,13 +32,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import com.example.tasky.ui.map.LOCATION_PERMISSIONS
 import com.example.tasky.ui.map.TaskyOsmTileSource
+import com.example.tasky.ui.map.hasLocationPermission
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
 @SuppressLint("ClickableViewAccessibility")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,6 +77,11 @@ fun CreateJobScreen(
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var imageUrlVieja by remember { mutableStateOf<String?>(null) } // Guarda el link si ya tenía foto
     var selectedLocation by remember { mutableStateOf(GeoPoint(19.5438, -96.9102)) }
+
+    // Referencias al mapa y a la capa que dibuja la ubicación del dispositivo
+    var mapViewRef by remember { mutableStateOf<MapView?>(null) }
+    var myLocationOverlay by remember { mutableStateOf<MyLocationNewOverlay?>(null) }
+    var locationPermissionGranted by remember { mutableStateOf(context.hasLocationPermission()) }
 
     // Estados para la fecha y hora
     var showDatePicker by remember { mutableStateOf(false) }
@@ -108,6 +119,34 @@ fun CreateJobScreen(
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? -> imageUri = uri }
+
+    // Centra el mapa en el dispositivo y activa el seguimiento de la ubicación.
+    fun centerOnDeviceLocation() {
+        val mapView = mapViewRef ?: return
+        val overlay = myLocationOverlay ?: return
+        overlay.enableMyLocation()
+        overlay.enableFollowLocation()
+        overlay.myLocation?.let { mapView.controller.animateTo(it) }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        locationPermissionGranted =
+            grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (locationPermissionGranted) centerOnDeviceLocation()
+    }
+
+    // Al salir de la pantalla se dejan de escuchar las actualizaciones de ubicación.
+    DisposableEffect(Unit) {
+        onDispose { myLocationOverlay?.disableMyLocation() }
+    }
+
+    // Mantiene el mapa centrado cuando la ubicación del trabajo cambia (por ejemplo al editar).
+    LaunchedEffect(selectedLocation) {
+        mapViewRef?.controller?.animateTo(selectedLocation)
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF7B8EDB))) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -225,47 +264,86 @@ fun CreateJobScreen(
 
                         // 5. Mapa (Ubicación exacta)
                         Text("Selecciona la ubicación", fontWeight = FontWeight.Bold)
-                        Surface(modifier = Modifier.fillMaxWidth().height(250.dp), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Color.LightGray)) {
-                            AndroidView(
+                        Box(modifier = Modifier.fillMaxWidth().height(250.dp)) {
+                            Surface(
                                 modifier = Modifier.fillMaxSize(),
-                                factory = { ctx ->
-                                    MapView(ctx).apply {
-                                        setTileSource(TaskyOsmTileSource)
-                                        overlays.add(CopyrightOverlay(ctx))
-                                        setMultiTouchControls(true)
-                                        controller.setZoom(16.0)
-                                        controller.setCenter(selectedLocation)
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, Color.LightGray)
+                            ) {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxSize(),
+                                    factory = { ctx ->
+                                        MapView(ctx).apply {
+                                            setTileSource(TaskyOsmTileSource)
+                                            overlays.add(CopyrightOverlay(ctx))
+                                            setMultiTouchControls(true)
+                                            controller.setZoom(16.0)
+                                            controller.setCenter(selectedLocation)
 
-                                        setOnTouchListener { view, event ->
-                                            when (event.action) {
-                                                MotionEvent.ACTION_DOWN -> view.parent.requestDisallowInterceptTouchEvent(true)
-                                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.parent.requestDisallowInterceptTouchEvent(false)
+                                            setOnTouchListener { view, event ->
+                                                when (event.action) {
+                                                    MotionEvent.ACTION_DOWN -> view.parent.requestDisallowInterceptTouchEvent(true)
+                                                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.parent.requestDisallowInterceptTouchEvent(false)
+                                                }
+                                                false
                                             }
-                                            false
-                                        }
 
-                                        val marker = Marker(this).apply {
-                                            position = selectedLocation
-                                            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                        }
-                                        overlays.add(marker)
-                                        overlays.add(MapEventsOverlay(object : MapEventsReceiver {
-                                            override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
-                                                p?.let { selectedLocation = it; marker.position = it; invalidate() }
-                                                return true
+                                            // Punto con la ubicación actual del dispositivo.
+                                            // Se añade antes del marcador para que el pin quede encima.
+                                            val locationOverlay = MyLocationNewOverlay(GpsMyLocationProvider(ctx), this)
+                                            locationOverlay.setDrawAccuracyEnabled(true)
+                                            overlays.add(locationOverlay)
+                                            if (locationPermissionGranted) {
+                                                locationOverlay.enableMyLocation()
                                             }
-                                            override fun longPressHelper(p: GeoPoint?): Boolean = false
-                                        }))
+                                            myLocationOverlay = locationOverlay
+                                            mapViewRef = this
+
+                                            val marker = Marker(this).apply {
+                                                position = selectedLocation
+                                                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                            }
+                                            overlays.add(marker)
+                                            overlays.add(MapEventsOverlay(object : MapEventsReceiver {
+                                                override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                                                    p?.let { selectedLocation = it; marker.position = it; invalidate() }
+                                                    return true
+                                                }
+                                                override fun longPressHelper(p: GeoPoint?): Boolean = false
+                                            }))
+                                        }
+                                    },
+                                    update = { mapView ->
+                                        // Mantiene el marcador sincronizado cuando cambian los datos
+                                        // (por ejemplo al editar una chamba).
+                                        val marker = mapView.overlays.filterIsInstance<Marker>().firstOrNull()
+                                        marker?.position = selectedLocation
+                                        mapView.invalidate()
+                                    }
+                                )
+                            }
+
+                            // Botón para centrar el mapa en la ubicación actual.
+                            SmallFloatingActionButton(
+                                onClick = {
+                                    locationPermissionGranted = context.hasLocationPermission()
+                                    if (locationPermissionGranted) {
+                                        centerOnDeviceLocation()
+                                    } else {
+                                        locationPermissionLauncher.launch(LOCATION_PERMISSIONS)
                                     }
                                 },
-                                update = { mapView ->
-                                    // Esto asegura que el mapa se mueva cuando bajemos los datos de Supabase
-                                    mapView.controller.setCenter(selectedLocation)
-                                    val marker = mapView.overlays.filterIsInstance<Marker>().firstOrNull()
-                                    marker?.position = selectedLocation
-                                    mapView.invalidate()
-                                }
-                            )
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(12.dp),
+                                containerColor = Color.White,
+                                contentColor = Color(0xFF7B8EDB)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MyLocation,
+                                    contentDescription = "Centrar en mi ubicación"
+                                )
+                            }
                         }
 
                         // 6. Descripción

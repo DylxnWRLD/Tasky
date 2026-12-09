@@ -18,12 +18,15 @@ import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
 import com.example.tasky.data.remote.SupabaseClient
 import com.example.tasky.ui.map.TaskyOsmTileSource
+import com.example.tasky.ui.map.hasLocationPermission
 import io.github.jan.supabase.gotrue.auth
 import kotlinx.coroutines.delay
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
+import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
 @Composable
 fun JobDetailScreen(
@@ -35,6 +38,12 @@ fun JobDetailScreen(
     onDeleteSuccess: () -> Unit
 ) {
     val state = viewModel.state
+
+    // Capa que dibuja la ubicación actual del dispositivo (si hay permiso).
+    var myLocationOverlay by remember { mutableStateOf<MyLocationNewOverlay?>(null) }
+    DisposableEffect(Unit) {
+        onDispose { myLocationOverlay?.disableMyLocation() }
+    }
 
     LaunchedEffect(key1 = jobId) {
         viewModel.loadJobById(jobId)
@@ -182,6 +191,16 @@ fun JobDetailScreen(
                                                 setBuiltInZoomControls(false)
                                                 controller.setZoom(17.5)
                                                 controller.setCenter(locationPoint)
+
+                                                val locationOverlay =
+                                                    MyLocationNewOverlay(GpsMyLocationProvider(ctx), this)
+                                                locationOverlay.setDrawAccuracyEnabled(true)
+                                                if (ctx.hasLocationPermission()) {
+                                                    locationOverlay.enableMyLocation()
+                                                }
+                                                overlays.add(locationOverlay)
+                                                myLocationOverlay = locationOverlay
+
                                                 val marker = Marker(this).apply {
                                                     position = locationPoint
                                                     setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
