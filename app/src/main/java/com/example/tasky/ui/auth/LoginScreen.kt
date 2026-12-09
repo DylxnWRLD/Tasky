@@ -2,13 +2,16 @@ package com.example.tasky.ui.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,18 +28,15 @@ fun LoginScreen(
     onNavigateToRegister: () -> Unit,
     onNavigateToForgotPassword: () -> Unit
 ) {
+    val brand = TaskyColors.Brand
+    val errorColor = TaskyColors.Error
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF7B8EDB))
+            .background(brand)
     ) {
-
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-
-            // HEADER
+        Column(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -50,96 +50,98 @@ fun LoginScreen(
                 )
             }
 
-            // CARD
             Surface(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = 40.dp),
                 shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                color = Color(0xFFF5F5F5)
+                color = TaskyColors.Background
             ) {
-
                 Column(
                     modifier = Modifier
-                        .padding(24.dp)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-
-                    Spacer(Modifier.height(60.dp))
+                    Spacer(Modifier.height(24.dp))
                     Text(
                         text = "¡Bienvenido a Tasky!",
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = TaskyColors.TextPrimary
                     )
 
-                    Text("Nombre de usuario o correo electrónico")
-
-                    TextField(
+                    OutlinedTextField(
                         value = state.email,
                         onValueChange = onEmailChange,
                         modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Nombre de usuario o correo electrónico") },
+                        placeholder = { Text("correo@ejemplo.com") },
+                        singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Email,
                             capitalization = KeyboardCapitalization.None
-                        ),
-                        placeholder = { Text("Email o nombre de usuario") }
+                        )
                     )
 
-                    Text("Contraseña")
-
-                    TextField(
+                    OutlinedTextField(
                         value = state.password,
                         onValueChange = onPasswordChange,
                         modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Contraseña") },
+                        singleLine = true,
                         shape = RoundedCornerShape(16.dp),
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Password,
                             capitalization = KeyboardCapitalization.None
-                        ),
-                        placeholder = { Text("*********") }
+                        )
                     )
+
+                    state.error?.let {
+                        Text(
+                            text = it,
+                            color = errorColor,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
 
                     Button(
                         onClick = onLogin,
+                        enabled = !state.isLoading,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(55.dp)
+                            .heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = brand)
                     ) {
-                        Text("Iniciar sesión")
+                        if (state.isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text("Iniciar sesión")
+                        }
                     }
 
                     TextButton(
                         onClick = onNavigateToRegister,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
-                        Text("¿No tienes cuenta? Regístrate")
+                        Text("¿No tienes cuenta? Regístrate", color = brand)
                     }
 
                     TextButton(
                         onClick = onNavigateToForgotPassword,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text(
                             text = "¿Olvidaste tu contraseña?",
-                            color = Color(0xFF7B8EDB)
+                            color = brand
                         )
-                    }
-
-                    if (state.isLoading) {
-
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-
-                            CircularProgressIndicator()
-                        }
-                    }
-
-                    state.error?.let {
-                        Text(it, color = Color.Red)
                     }
                 }
             }

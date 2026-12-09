@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,10 +61,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -107,7 +114,7 @@ fun UserProfileScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF7B8EDB),
+                    containerColor = TaskyColors.Brand,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White,
                     actionIconContentColor = Color.White
@@ -122,7 +129,7 @@ fun UserProfileScreen(
                     .padding(paddingValues),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                CircularProgressIndicator(color = TaskyColors.Brand)
             }
         } else if (state.error != null) {
             Box(
@@ -134,7 +141,7 @@ fun UserProfileScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         text = state.error ?: "Error desconocido",
-                        color = Color.Red,
+                        color = TaskyColors.Error,
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(modifier = Modifier.height(16.dp))
@@ -183,7 +190,7 @@ private fun ProfileContent(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .background(Color(0xFFF5F5F5))
+            .background(TaskyColors.Background)
     ) {
         // Header con foto y nombre
         ProfileHeader(
@@ -226,7 +233,7 @@ private fun ProfileContent(
                             onValueChange = {}
                         )
 
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
+                        HorizontalDivider(color = TaskyColors.Border)
 
                         EditableProfileInfoRow(
                             icon = Icons.Default.Person,
@@ -238,7 +245,7 @@ private fun ProfileContent(
                             }
                         )
 
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
+                        HorizontalDivider(color = TaskyColors.Border)
 
                         EditableProfileInfoRow(
                             icon = Icons.Default.LocationOn,
@@ -250,7 +257,7 @@ private fun ProfileContent(
                             }
                         )
 
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
+                        HorizontalDivider(color = TaskyColors.Border)
 
                         EditableProfileInfoRow(
                             icon = Icons.Default.WorkHistory,
@@ -262,7 +269,7 @@ private fun ProfileContent(
                             }
                         )
 
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
+                        HorizontalDivider(color = TaskyColors.Border)
 
                         EditableSkillsSection(
                             skills = user?.skills,
@@ -272,7 +279,7 @@ private fun ProfileContent(
                             }
                         )
 
-                        HorizontalDivider(color = Color(0xFFE0E0E0))
+                        HorizontalDivider(color = TaskyColors.Border)
 
                         EditableProfileInfoRow(
                             icon = Icons.Default.Info,
@@ -306,7 +313,7 @@ private fun ProfileContent(
                         onClick = onSaveProfile,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B8EDB)),
+                        colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.Brand),
                         enabled = !isSaving
                     ) {
                         if (isSaving) {
@@ -359,8 +366,8 @@ private fun ProfileHeader(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF7B8EDB),
-                        Color(0xFF9FA8DA)
+                        TaskyColors.Brand,
+                        TaskyColors.Brand
                     )
                 )
             )
@@ -379,6 +386,12 @@ private fun ProfileHeader(
                             imagePickerLauncher.launch("image/*")
                         }
                     }
+                    .semantics {
+                        if (isEditing) {
+                            role = Role.Button
+                            contentDescription = "Cambiar foto de perfil"
+                        }
+                    }
             ) {
                 Surface(
                     modifier = Modifier
@@ -389,12 +402,12 @@ private fun ProfileHeader(
                 ) {
                     if (isUploadingImage) {
                         Box(contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                            CircularProgressIndicator(color = TaskyColors.Brand)
                         }
                     } else if (user?.profileImage != null && user.profileImage.isNotBlank()) {
                         AsyncImage(
                             model = user.profileImage,
-                            contentDescription = "Foto de perfil",
+                            contentDescription = if (isEditing) null else "Foto de perfil",
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape),
@@ -405,9 +418,9 @@ private fun ProfileHeader(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Default.Person,
-                                contentDescription = "Foto de perfil",
+                                contentDescription = if (isEditing) null else "Foto de perfil",
                                 modifier = Modifier.size(60.dp),
-                                tint = Color(0xFF7B8EDB)
+                                tint = TaskyColors.Brand
                             )
                         }
                     }
@@ -420,7 +433,7 @@ private fun ProfileHeader(
                             .align(Alignment.BottomEnd)
                             .size(32.dp)
                             .clip(CircleShape),
-                        color = Color(0xFF7B8EDB),
+                        color = TaskyColors.Brand,
                         shadowElevation = 2.dp
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -509,7 +522,10 @@ private fun RatingSection(rating: Double) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(16.dp)
+                .clearAndSetSemantics {
+                    contentDescription = "Calificación: ${"%.1f".format(java.util.Locale.US, rating)} de 5 estrellas"
+                },
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -517,8 +533,8 @@ private fun RatingSection(rating: Double) {
             repeat(5) {
                 Icon(
                     Icons.Default.Star,
-                    contentDescription = "Estrella",
-                    tint = Color(0xFFFFC107),
+                    contentDescription = null,
+                    tint = TaskyColors.Warning,
                     modifier = Modifier.size(28.dp)
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -527,10 +543,10 @@ private fun RatingSection(rating: Double) {
             Spacer(modifier = Modifier.width(8.dp))
 
             Text(
-                text = String.format("%.1f", rating),
+                text = String.format(java.util.Locale.US, "%.1f", rating),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF424242)
+                color = TaskyColors.TextPrimary
             )
         }
     }
@@ -559,7 +575,7 @@ private fun ProfileInfoSection(user: User?) {
                 value = user?.email ?: "No especificado"
             )
 
-            HorizontalDivider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = TaskyColors.Border)
 
             // Ubicación
             ProfileInfoRow(
@@ -568,7 +584,7 @@ private fun ProfileInfoSection(user: User?) {
                 value = user?.location ?: "No especificado"
             )
 
-            HorizontalDivider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = TaskyColors.Border)
 
             // Experiencia
             ProfileInfoRow(
@@ -577,14 +593,14 @@ private fun ProfileInfoSection(user: User?) {
                 value = user?.experience ?: "Sin especificar"
             )
 
-            HorizontalDivider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = TaskyColors.Border)
 
             // Habilidades
             SkillsSection(
                 skills = user?.skills
             )
 
-            HorizontalDivider(color = Color(0xFFE0E0E0))
+            HorizontalDivider(color = TaskyColors.Border)
 
             // Biografía
             BioSection(
@@ -607,7 +623,7 @@ private fun ProfileInfoRow(
         Icon(
             icon,
             contentDescription = label,
-            tint = Color(0xFF7B8EDB),
+            tint = TaskyColors.Brand,
             modifier = Modifier.size(24.dp)
         )
 
@@ -617,14 +633,14 @@ private fun ProfileInfoRow(
             Text(
                 text = label,
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = value,
                 fontSize = 16.sp,
-                color = Color(0xFF212121),
+                color = TaskyColors.TextPrimary,
                 fontWeight = FontWeight.Normal
             )
         }
@@ -647,7 +663,7 @@ private fun EditableProfileInfoRow(
         Icon(
             icon,
             contentDescription = label,
-            tint = Color(0xFF7B8EDB),
+            tint = TaskyColors.Brand,
             modifier = Modifier.size(24.dp)
         )
 
@@ -657,7 +673,7 @@ private fun EditableProfileInfoRow(
             Text(
                 text = label,
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -670,15 +686,15 @@ private fun EditableProfileInfoRow(
                     singleLine = !multiLine,
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF7B8EDB),
-                        unfocusedBorderColor = Color.LightGray
+                        focusedBorderColor = TaskyColors.Brand,
+                        unfocusedBorderColor = TaskyColors.Border
                     )
                 )
             } else {
                 Text(
                     text = value?.takeIf { it.isNotBlank() } ?: "No especificado",
                     fontSize = 16.sp,
-                    color = if (value.isNullOrBlank()) Color.Gray else Color(0xFF212121),
+                    color = if (value.isNullOrBlank()) TaskyColors.TextSecondary else TaskyColors.TextPrimary,
                     fontStyle = if (value.isNullOrBlank()) FontStyle.Italic else FontStyle.Normal
                 )
             }
@@ -695,7 +711,7 @@ private fun SkillsSection(skills: List<String>?) {
         Icon(
             Icons.Default.Build,
             contentDescription = "Habilidades",
-            tint = Color(0xFF7B8EDB),
+            tint = TaskyColors.Brand,
             modifier = Modifier.size(24.dp)
         )
 
@@ -705,7 +721,7 @@ private fun SkillsSection(skills: List<String>?) {
             Text(
                 text = "Habilidades",
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 fontWeight = FontWeight.Medium
             )
 
@@ -715,7 +731,7 @@ private fun SkillsSection(skills: List<String>?) {
                 Text(
                     text = "Sin habilidades especificadas",
                     fontSize = 14.sp,
-                    color = Color(0xFF9E9E9E),
+                    color = TaskyColors.TextSecondary,
                     fontStyle = FontStyle.Italic
                 )
             } else {
@@ -726,7 +742,7 @@ private fun SkillsSection(skills: List<String>?) {
                     skills.forEach { skill ->
                         Surface(
                             shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFE8EAF6),
+                            color = TaskyColors.SurfaceVariant,
                             modifier = Modifier.wrapContentSize()
                         ) {
                             Text(
@@ -736,7 +752,7 @@ private fun SkillsSection(skills: List<String>?) {
                                     vertical = 6.dp
                                 ),
                                 fontSize = 13.sp,
-                                color = Color(0xFF3949AB)
+                                color = TaskyColors.BrandDark
                             )
                         }
                     }
@@ -759,7 +775,7 @@ private fun EditableSkillsSection(
         Icon(
             Icons.Default.Build,
             contentDescription = "Habilidades",
-            tint = Color(0xFF7B8EDB),
+            tint = TaskyColors.Brand,
             modifier = Modifier.size(24.dp)
         )
 
@@ -769,7 +785,7 @@ private fun EditableSkillsSection(
             Text(
                 text = "Habilidades",
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -791,14 +807,14 @@ private fun EditableSkillsSection(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = Color(0xFF7B8EDB),
-                        unfocusedBorderColor = Color.LightGray
+                        focusedBorderColor = TaskyColors.Brand,
+                        unfocusedBorderColor = TaskyColors.Border
                     )
                 )
                 Text(
                     text = "Separa las habilidades con comas",
                     fontSize = 10.sp,
-                    color = Color.Gray,
+                    color = TaskyColors.TextSecondary,
                     modifier = Modifier.padding(top = 4.dp)
                 )
 
@@ -808,7 +824,7 @@ private fun EditableSkillsSection(
                     Text(
                         text = "Vista previa:",
                         fontSize = 12.sp,
-                        color = Color.Gray,
+                        color = TaskyColors.TextSecondary,
                         fontWeight = FontWeight.Medium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -818,14 +834,14 @@ private fun EditableSkillsSection(
                         skills.forEach { skill ->
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
-                                color = Color(0xFFE8EAF6),
+                                color = TaskyColors.SurfaceVariant,
                                 modifier = Modifier.wrapContentSize()
                             ) {
                                 Text(
                                     text = skill,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     fontSize = 13.sp,
-                                    color = Color(0xFF3949AB)
+                                    color = TaskyColors.BrandDark
                                 )
                             }
                         }
@@ -836,7 +852,7 @@ private fun EditableSkillsSection(
                     Text(
                         text = "Sin habilidades especificadas",
                         fontSize = 14.sp,
-                        color = Color(0xFF9E9E9E),
+                        color = TaskyColors.TextSecondary,
                         fontStyle = FontStyle.Italic
                     )
                 } else {
@@ -847,14 +863,14 @@ private fun EditableSkillsSection(
                         skills.forEach { skill ->
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
-                                color = Color(0xFFE8EAF6),
+                                color = TaskyColors.SurfaceVariant,
                                 modifier = Modifier.wrapContentSize()
                             ) {
                                 Text(
                                     text = skill,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                     fontSize = 13.sp,
-                                    color = Color(0xFF3949AB)
+                                    color = TaskyColors.BrandDark
                                 )
                             }
                         }
@@ -874,7 +890,7 @@ private fun BioSection(bio: String?) {
         Icon(
             Icons.Default.Info,
             contentDescription = "Biografía",
-            tint = Color(0xFF7B8EDB),
+            tint = TaskyColors.Brand,
             modifier = Modifier.size(24.dp)
         )
 
@@ -884,7 +900,7 @@ private fun BioSection(bio: String?) {
             Text(
                 text = "Biografía",
                 fontSize = 12.sp,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 fontWeight = FontWeight.Medium
             )
 
@@ -893,7 +909,7 @@ private fun BioSection(bio: String?) {
             Text(
                 text = bio ?: "Sin biografía",
                 fontSize = 14.sp,
-                color = if (bio == null) Color(0xFF9E9E9E) else Color(0xFF424242),
+                color = if (bio == null) TaskyColors.TextSecondary else TaskyColors.TextPrimary,
                 fontStyle = if (bio == null) FontStyle.Italic else FontStyle.Normal,
                 lineHeight = 20.sp
             )
@@ -927,13 +943,13 @@ private fun PublishedJobsSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Work, contentDescription = "Trabajos", tint = Color(0xFF7B8EDB), modifier = Modifier.size(24.dp))
+                    Icon(Icons.Default.Work, contentDescription = "Trabajos", tint = TaskyColors.Brand, modifier = Modifier.size(24.dp))
                     Spacer(modifier = Modifier.width(12.dp))
-                    Text("Trabajos Publicados", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color(0xFF212121))
+                    Text("Trabajos Publicados", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = TaskyColors.TextPrimary)
                 }
-                Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFFE8EAF6)) {
+                Surface(shape = RoundedCornerShape(12.dp), color = TaskyColors.SurfaceVariant) {
                     // Muestra el número real de trabajos
-                    Text(text = "${jobs.size}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = Color(0xFF7B8EDB))
+                    Text(text = "${jobs.size}", modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = TaskyColors.Brand)
                 }
             }
 
@@ -942,10 +958,10 @@ private fun PublishedJobsSection(
             // Lógica perrona para iterar la base de datos
             if (isLoading) {
                 Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                    CircularProgressIndicator(color = TaskyColors.Brand)
                 }
             } else if (jobs.isEmpty()) {
-                Text("Aún no has publicado ni un trabajo.", color = Color.Gray, modifier = Modifier.padding(vertical = 16.dp))
+                Text("Aún no has publicado ni un trabajo.", color = TaskyColors.TextSecondary, modifier = Modifier.padding(vertical = 16.dp))
             } else {
                 jobs.forEachIndexed { index, job ->
                     JobItem(
@@ -959,7 +975,7 @@ private fun PublishedJobsSection(
 
                     if (index < jobs.size - 1) {
                         HorizontalDivider(
-                            color = Color(0xFFF0F0F0),
+                            color = TaskyColors.Border,
                             modifier = Modifier.padding(vertical = 12.dp)
                         )
                     }
@@ -970,9 +986,9 @@ private fun PublishedJobsSection(
 
             OutlinedButton(
                 onClick = onViewAllJobsClick, // <-- REEMPLAZADO AQUÍ PARA QUE HAGA LA ACCIÓN
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF7B8EDB))
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = TaskyColors.Brand)
             ) {
                 Icon(Icons.Default.List, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -994,15 +1010,16 @@ private fun JobItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable{ onClick() }
-            .padding(vertical = 8.dp),
+            .clickable { onClick() }
+            .semantics { role = Role.Button }
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Icono del trabajo
         Surface(
             modifier = Modifier.size(48.dp),
             shape = RoundedCornerShape(12.dp),
-            color = Color(0xFFE8EAF6)
+            color = TaskyColors.SurfaceVariant
         ) {
             Box(
                 contentAlignment = Alignment.Center
@@ -1010,7 +1027,7 @@ private fun JobItem(
                 Icon(
                     Icons.Default.Build,
                     contentDescription = null,
-                    tint = Color(0xFF7B8EDB),
+                    tint = TaskyColors.Brand,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -1026,7 +1043,7 @@ private fun JobItem(
                 text = title,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF212121)
+                color = TaskyColors.TextPrimary
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -1037,17 +1054,17 @@ private fun JobItem(
                 Text(
                     text = category,
                     fontSize = 12.sp,
-                    color = Color(0xFF7B8EDB)
+                    color = TaskyColors.Brand
                 )
                 Text(
                     text = " • ",
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = TaskyColors.TextSecondary
                 )
                 Text(
                     text = date,
                     fontSize = 12.sp,
-                    color = Color.Gray
+                    color = TaskyColors.TextSecondary
                 )
             }
         }
@@ -1060,10 +1077,10 @@ private fun JobItem(
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = when (status) {
-                    "Activo" -> Color(0xFFE8F5E9)
-                    "Completado" -> Color(0xFFE3F2FD)
-                    "En progreso" -> Color(0xFFFFF3E0)
-                    else -> Color(0xFFF5F5F5)
+                    "Activo" -> TaskyColors.SuccessContainer
+                    "Completado" -> TaskyColors.InfoContainer
+                    "En progreso" -> TaskyColors.WarningContainer
+                    else -> TaskyColors.Background
                 }
             ) {
                 Text(
@@ -1072,10 +1089,10 @@ private fun JobItem(
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium,
                     color = when (status) {
-                        "Activo" -> Color(0xFF2E7D32)
-                        "Completado" -> Color(0xFF1565C0)
-                        "En progreso" -> Color(0xFFE65100)
-                        else -> Color(0xFF616161)
+                        "Activo" -> TaskyColors.Success
+                        "Completado" -> TaskyColors.Info
+                        "En progreso" -> TaskyColors.Warning
+                        else -> TaskyColors.TextSecondary
                     }
                 )
             }
@@ -1087,7 +1104,7 @@ private fun JobItem(
                 text = payment,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFF4CAF50)
+                color = TaskyColors.Success
             )
         }
     }

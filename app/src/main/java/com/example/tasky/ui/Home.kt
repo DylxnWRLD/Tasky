@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
@@ -28,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -41,6 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -52,6 +57,7 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onNavigateToCreateJob: () -> Unit,
     onNavigateToProfile: () -> Unit,
+    onNavigateToReport: () -> Unit,
     onJobClick: (String) -> Unit
 ) {
     val jobs = viewModel.jobs
@@ -87,32 +93,45 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(Color(0xFF7B8EDB))
+                .background(TaskyColors.Brand)
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
 
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 40.dp, start = 24.dp, end = 24.dp, bottom = 20.dp)
+                        .padding(top = 40.dp, start = 24.dp, end = 12.dp, bottom = 20.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = "Hola de nuevo,",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
-                    Text(
-                        text = "Menú principal",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Hola de nuevo,",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White
+                        )
+                        Text(
+                            text = "Menú principal",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(
+                        onClick = onNavigateToReport,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Flag,
+                            contentDescription = "Reportar un problema",
+                            tint = Color.White
+                        )
+                    }
                 }
 
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                    color = Color(0xFFF5F5F5)
+                    color = TaskyColors.Background
                 ) {
                     Column(
                         modifier = Modifier
@@ -130,7 +149,7 @@ fun HomeScreen(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = Color.White,
                                 unfocusedContainerColor = Color.White,
-                                unfocusedBorderColor = Color.LightGray
+                                unfocusedBorderColor = TaskyColors.Border
                             )
                         )
 
@@ -142,7 +161,9 @@ fun HomeScreen(
                                 FilterChip(
                                     selected = categoria == selectedCategory,
                                     onClick = { viewModel.setCategory(categoria) },
-                                    label = { Text(categoria) }
+                                    label = { Text(categoria) },
+                                    modifier = Modifier
+                                        .semantics { contentDescription = "Filtrar por categoría: $categoria" }
                                 )
                             }
                         }
@@ -155,7 +176,7 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                                CircularProgressIndicator(color = TaskyColors.Brand)
                             }
                         } else if (jobs.isEmpty() && searchQuery.isNotBlank()) {
                             // Mensaje cuando no hay resultados de búsqueda
@@ -168,18 +189,18 @@ fun HomeScreen(
                                         Icons.Default.Search,
                                         contentDescription = "Sin resultados",
                                         modifier = Modifier.size(64.dp),
-                                        tint = Color.Gray
+                                        tint = TaskyColors.TextSecondary
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
                                         text = "No se encontraron trabajos con \"$searchQuery\"",
-                                        color = Color.Gray,
+                                        color = TaskyColors.TextSecondary,
                                         style = MaterialTheme.typography.bodyLarge
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     Text(
                                         text = "Intenta con otro término",
-                                        color = Color.Gray.copy(alpha = 0.7f),
+                                        color = TaskyColors.TextSecondary.copy(alpha = 0.7f),
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
@@ -227,7 +248,7 @@ fun JobCard(
             if (!imageUrl.isNullOrBlank()) {
                 AsyncImage(
                     model = imageUrl,
-                    contentDescription = "Foto de la chamba",
+                    contentDescription = "Foto del trabajo: $title",
                     modifier = Modifier
                         .size(64.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -236,25 +257,25 @@ fun JobCard(
             } else {
                 Surface(
                     modifier = Modifier.size(64.dp),
-                    color = Color(0xFFE0E0E0),
+                    color = TaskyColors.SurfaceVariant,
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Icon(Icons.Default.Image, contentDescription = null, tint = Color.Gray, modifier = Modifier.padding(16.dp))
+                    Icon(Icons.Default.Image, contentDescription = "Sin foto", tint = TaskyColors.TextSecondary, modifier = Modifier.padding(16.dp))
                 }
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
             Column {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.Black)
-                Text(description, style = MaterialTheme.typography.bodyMedium, maxLines = 2, color = Color.Gray)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TaskyColors.TextPrimary)
+                Text(description, style = MaterialTheme.typography.bodyMedium, maxLines = 2, color = TaskyColors.TextSecondary)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Pago: $payment", style = MaterialTheme.typography.labelLarge, color = Color(0xFF7B8EDB))
-                    Text("Categoria: $Categoria", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("Pago: $payment", style = MaterialTheme.typography.labelLarge, color = TaskyColors.Success)
+                    Text("Categoría: $Categoria", style = MaterialTheme.typography.labelSmall, color = TaskyColors.TextSecondary)
                 }
             }
         }

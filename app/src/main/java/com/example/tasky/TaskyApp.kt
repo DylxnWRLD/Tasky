@@ -2,6 +2,8 @@ package com.example.tasky
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration as ResConfiguration
+import java.util.Locale
 import org.osmdroid.config.Configuration
 
 /**
@@ -18,6 +20,10 @@ class TaskyApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Forzar locale español (México) para accesibilidad (WCAG 3.1.1)
+        val config = ResConfiguration()
+        config.setLocale(Locale.forLanguageTag("es-MX"))
+        resources.updateConfiguration(config, resources.displayMetrics)
         initOsmdroid()
     }
 

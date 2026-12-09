@@ -280,6 +280,7 @@ fun AppNavigation() {
                         launchSingleTop = true
                     }
                 },
+                onNavigateToReport = { navController.navigate("pantalla_reporte") },
                 onJobClick = { jobId -> navController.navigate("job_detail/$jobId") }
             )
         }

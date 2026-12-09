@@ -16,7 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +45,7 @@ fun JobApplicantsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF9BA9FF))
+                    .background(TaskyColors.Brand)
                     .padding(top = 40.dp, start = 16.dp, bottom = 20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -66,7 +69,7 @@ fun JobApplicantsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFCED4F5))
+                .background(TaskyColors.SurfaceVariant)
                 .padding(20.dp)
         ) {
             Text(text = jobTitle, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color.Black)
@@ -75,14 +78,14 @@ fun JobApplicantsScreen(
             when {
                 state.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                        CircularProgressIndicator(color = TaskyColors.Brand)
                     }
                 }
 
                 state.errorMessage != null -> {
                     Text(
                         text = state.errorMessage!!,
-                        color = Color.Red,
+                        color = TaskyColors.Error,
                         modifier = Modifier.padding(top = 10.dp)
                     )
                 }
@@ -132,10 +135,10 @@ fun ApplicantCard(applicant: JobApplicant) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = if (isAccepted) Color(0xFFE8F5E9) else Color(0xFFD9D9D9),
+        color = if (isAccepted) TaskyColors.SuccessContainer else TaskyColors.SurfaceVariant,
         border = BorderStroke(
             width = 2.dp,
-            color = if (isAccepted) Color(0xFF2E7D32) else Color(0xFF7B8EDB)
+            color = if (isAccepted) TaskyColors.Success else TaskyColors.Brand
         )
     ) {
         Row(
@@ -145,11 +148,11 @@ fun ApplicantCard(applicant: JobApplicant) {
             Surface(
                 modifier = Modifier.size(70.dp),
                 shape = CircleShape,
-                border = BorderStroke(1.dp, if (isAccepted) Color(0xFF2E7D32) else Color.Black)
+                border = BorderStroke(1.dp, if (isAccepted) TaskyColors.Success else TaskyColors.TextSecondary)
             ) {
                 AsyncImage(
                     model = user.profileImage,
-                    contentDescription = null,
+                    contentDescription = "Foto de perfil de ${user.name}",
                     modifier = Modifier.fillMaxSize().clip(CircleShape),
                     contentScale = ContentScale.Crop
                 )
@@ -163,18 +166,23 @@ fun ApplicantCard(applicant: JobApplicant) {
                         text = user.name,
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
-                        color = if (isAccepted) Color(0xFF2E7D32) else Color.Black
+                        color = if (isAccepted) TaskyColors.Success else TaskyColors.TextPrimary
                     )
                     if (isAccepted) {
                         Spacer(Modifier.width(6.dp))
                     }
                 }
 
-                Row {
+                Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "Calificación: ${user.rating.toInt()} de 5 estrellas"
+                    }
+                ) {
                     repeat(5) { index ->
                         Text(
-                            text = if (index < user.rating.toInt()) "⭐" else "☆",
-                            fontSize = 14.sp
+                            text = if (index < user.rating.toInt()) "★" else "☆",
+                            fontSize = 14.sp,
+                            color = TaskyColors.Warning
                         )
                     }
                 }
@@ -182,16 +190,16 @@ fun ApplicantCard(applicant: JobApplicant) {
                 Text(
                     text = user.description ?: "Sin descripción",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isAccepted) Color(0xFF388E3C) else Color.DarkGray
+                    color = if (isAccepted) TaskyColors.Success else TaskyColors.TextSecondary
                 )
 
                 if (isAccepted) {
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Seleccionado para la chamba",
+                        text = "Seleccionado para el trabajo",
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 11.sp,
-                        color = Color(0xFF2E7D32)
+                        color = TaskyColors.Success
                     )
                 }
             }

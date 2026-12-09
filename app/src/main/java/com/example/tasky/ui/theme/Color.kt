@@ -2,10 +2,12 @@ package com.example.tasky.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
+// Tokens heredados de la plantilla de Material 3. Se mantienen por compatibilidad,
+// pero apuntan a la paleta accesible de Tasky para evitar combinaciones con bajo contraste.
+val Purple80 = TaskyColors.Brand
+val PurpleGrey80 = TaskyColors.TextSecondary
+val Pink80 = TaskyColors.Warning
 
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+val Purple40 = TaskyColors.Brand
+val PurpleGrey40 = TaskyColors.TextSecondary
+val Pink40 = TaskyColors.Error

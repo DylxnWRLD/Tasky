@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +42,7 @@ fun UserJobsScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF7B8EDB),
+                    containerColor = TaskyColors.Brand,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -47,11 +51,11 @@ fun UserJobsScreen(
     ) { paddingValues ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = Color(0xFF7B8EDB))
+                CircularProgressIndicator(color = TaskyColors.Brand)
             }
         } else if (jobs.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues), contentAlignment = Alignment.Center) {
-                Text("No tienes trabajos publicados.", color = Color.Gray)
+                Text("No tienes trabajos publicados.", color = TaskyColors.TextSecondary)
             }
         } else {
             LazyColumn(
@@ -60,22 +64,25 @@ fun UserJobsScreen(
             ) {
                 items(jobs) { job ->
                     Surface(
-                        modifier = Modifier.fillMaxWidth().clickable { onJobClick(job.id ?: "") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onJobClick(job.id ?: "") }
+                            .semantics { role = Role.Button },
                         shape = RoundedCornerShape(16.dp),
                         shadowElevation = 2.dp,
                         color = Color.White
                     ) {
                         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Surface(modifier = Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = Color(0xFFE8EAF6)) {
-                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Build, contentDescription = null, tint = Color(0xFF7B8EDB)) }
+                            Surface(modifier = Modifier.size(48.dp), shape = RoundedCornerShape(12.dp), color = TaskyColors.SurfaceVariant) {
+                                Box(contentAlignment = Alignment.Center) { Icon(Icons.Default.Build, contentDescription = null, tint = TaskyColors.Brand) }
                             }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = job.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF212121))
+                                Text(text = job.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = TaskyColors.TextPrimary)
                                 Spacer(modifier = Modifier.height(4.dp))
-                                Text(text = "${job.category} • Reciente", fontSize = 14.sp, color = Color.Gray)
+                                Text(text = "${job.category} • Reciente", fontSize = 14.sp, color = TaskyColors.TextSecondary)
                             }
-                            Text(text = "$${job.payment}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color(0xFF4CAF50))
+                            Text(text = "$${job.payment}", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = TaskyColors.Success)
                         }
                     }
                 }

@@ -10,6 +10,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
@@ -32,7 +33,7 @@ fun ReportScreen(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = Color(0xFF7B8EDB),
+                    containerColor = TaskyColors.Brand,
                     titleContentColor = Color.White,
                     navigationIconContentColor = Color.White
                 )
@@ -50,7 +51,7 @@ fun ReportScreen(
                 imageVector = Icons.Default.BugReport,
                 contentDescription = null,
                 modifier = Modifier.size(80.dp),
-                tint = Color(0xFF7B8EDB)
+                tint = TaskyColors.Brand
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -66,7 +67,7 @@ fun ReportScreen(
             Text(
                 text = "Describe el error que encontraste. La información se subirá a la base de datos para su revisión.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray,
+                color = TaskyColors.TextSecondary,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
 
@@ -106,7 +107,7 @@ fun ReportScreen(
                     .fillMaxWidth()
                     .height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B8EDB))
+                colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.Brand)
             ) {
                 Text("Enviar Reporte", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }

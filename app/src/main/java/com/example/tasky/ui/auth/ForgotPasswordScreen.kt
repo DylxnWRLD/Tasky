@@ -2,6 +2,8 @@ package com.example.tasky.ui.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -9,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -32,7 +35,7 @@ fun ForgotPasswordScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF7B8EDB))
+            .background(TaskyColors.Brand)
     ) {
         Column(
             modifier = Modifier.fillMaxSize()
@@ -57,12 +60,13 @@ fun ForgotPasswordScreen(
                     .fillMaxSize()
                     .padding(top = 40.dp),
                 shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                color = Color(0xFFF5F5F5)
+                color = TaskyColors.Background
             ) {
                 Column(
                     modifier = Modifier
-                        .padding(24.dp)
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     when {
@@ -120,7 +124,7 @@ private fun EmailRequestContent(
         Text(
             text = "Ingresa tu correo electrónico y te enviaremos un código de recuperación",
             fontSize = 14.sp,
-            color = Color.Gray
+            color = TaskyColors.TextSecondary
         )
 
         Text("Correo electrónico")
@@ -166,7 +170,7 @@ private fun EmailRequestContent(
         state.error?.let {
             Text(
                 text = it,
-                color = Color.Red,
+                color = TaskyColors.Error,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -193,7 +197,7 @@ private fun OtpVerificationContent(
         Text(
             text = "Hemos enviado un código de 8 dígitos a $email",
             fontSize = 14.sp,
-            color = Color.Gray
+            color = TaskyColors.TextSecondary
         )
 
         Text("Código de verificación")
@@ -249,7 +253,7 @@ private fun OtpVerificationContent(
         state.error?.let {
             Text(
                 text = it,
-                color = Color.Red,
+                color = TaskyColors.Error,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }
@@ -275,7 +279,7 @@ private fun PasswordUpdateContent(
         Text(
             text = "Ingresa tu nueva contraseña",
             fontSize = 14.sp,
-            color = Color.Gray
+            color = TaskyColors.TextSecondary
         )
 
         Text("Nueva contraseña")
@@ -328,7 +332,7 @@ private fun PasswordUpdateContent(
         state.error?.let {
             Text(
                 text = it,
-                color = Color.Red,
+                color = TaskyColors.Error,
                 modifier = Modifier.padding(top = 8.dp)
             )
         }

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
@@ -26,11 +27,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import coil.compose.AsyncImage
 import com.example.tasky.ui.map.LOCATION_PERMISSIONS
 import com.example.tasky.ui.map.TaskyOsmTileSource
@@ -143,12 +151,17 @@ fun CreateJobScreen(
         onDispose { myLocationOverlay?.disableMyLocation() }
     }
 
+    var showConfirmDialog by remember { mutableStateOf(false) }
+
+
     // Mantiene el mapa centrado cuando la ubicación del trabajo cambia (por ejemplo al editar).
     LaunchedEffect(selectedLocation) {
         mapViewRef?.controller?.animateTo(selectedLocation)
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF7B8EDB))) {
+    val brand = TaskyColors.Brand
+    val errorColor = TaskyColors.Error
+    Box(modifier = Modifier.fillMaxSize().background(brand)) {
         Column(modifier = Modifier.fillMaxSize()) {
 
             // Encabezado dinámico
@@ -156,11 +169,11 @@ fun CreateJobScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 40.dp, start = 16.dp, bottom = 20.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = onNavigateBack) {
-                    Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color.White)
+                IconButton(onClick = onNavigateBack, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Volver", tint = Color.White)
                 }
                 Text(
-                    text = if (jobIdToEdit != null) "Editar Trabajo" else "Publicar Trabajo",
+                    text = if (jobIdToEdit != null) "Editar trabajo" else "Publicar trabajo",
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.headlineMedium
@@ -170,7 +183,7 @@ fun CreateJobScreen(
             Surface(
                 modifier = Modifier.fillMaxSize(),
                 shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                color = Color(0xFFF5F5F5)
+                color = TaskyColors.Background
             ) {
                 Column(modifier = Modifier.padding(24.dp).fillMaxSize()) {
 
@@ -178,7 +191,7 @@ fun CreateJobScreen(
                         modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text("Detalles de la chamba", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text("Detalles del trabajo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = TaskyColors.TextPrimary)
 
                         // 1. Imagen (Prioridad a la nueva, si no la vieja)
                         Box(
@@ -187,18 +200,19 @@ fun CreateJobScreen(
                                 .height(150.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(Color.White)
-                                .border(1.dp, Color.LightGray, RoundedCornerShape(16.dp))
-                                .clickable { galleryLauncher.launch("image/*") },
+                                .border(1.dp, TaskyColors.TextSecondary, RoundedCornerShape(16.dp))
+                                .clickable { galleryLauncher.launch("image/*") }
+                                .semantics { role = Role.Button; contentDescription = "Añadir foto del trabajo, opcional" },
                             contentAlignment = Alignment.Center
                         ) {
                             if (imageUri != null) {
-                                AsyncImage(model = imageUri, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                AsyncImage(model = imageUri, contentDescription = "Foto seleccionada para el trabajo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else if (imageUrlVieja != null) {
-                                AsyncImage(model = imageUrlVieja, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                AsyncImage(model = imageUrlVieja, contentDescription = "Foto actual del trabajo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                             } else {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = Color.Gray)
-                                    Text("Añadir miniatura", color = Color.Gray)
+                                    Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = TaskyColors.TextSecondary)
+                                    Text("Añadir foto (opcional)", color = TaskyColors.TextSecondary)
                                 }
                             }
                         }
@@ -210,11 +224,12 @@ fun CreateJobScreen(
                             label = { Text("¿Qué hay que hacer?") },
                             isError = titleError,
                             supportingText = { if (titleError) Text("Ponle un título") },
+                            trailingIcon = { if (titleError) Icon(Icons.Default.ErrorOutline, contentDescription = "Error: título requerido", tint = TaskyColors.Error) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color(0xFF1A1A1A),
-                                unfocusedTextColor = Color(0xFF1A1A1A)
+                                focusedTextColor = TaskyColors.TextPrimary,
+                                unfocusedTextColor = TaskyColors.TextPrimary
                             )
                         )
 
@@ -232,8 +247,8 @@ fun CreateJobScreen(
                                 modifier = Modifier.menuAnchor().fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
-                                    focusedTextColor = Color(0xFF1A1A1A),
-                                    unfocusedTextColor = Color(0xFF1A1A1A)
+                                    focusedTextColor = TaskyColors.TextPrimary,
+                                    unfocusedTextColor = TaskyColors.TextPrimary
                                 )
                             )
                             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -249,16 +264,23 @@ fun CreateJobScreen(
                         // 4. Pago
                         OutlinedTextField(
                             value = payment,
-                            onValueChange = { payment = it },
+                            onValueChange = { newValue ->
+                                // Solo permitir números y un punto decimal
+                                if (newValue.matches("^\\d*\\.?\\d*$".toRegex())) {
+                                    payment = newValue
+                                }
+                            },
                             label = { Text("Pago estimado (MXN)") },
                             isError = paymentError,
-                            supportingText = { if (paymentError) Text("Pon una cantidad válida") },
+                            supportingText = { if (paymentError) Text("Pon una cantidad válida (ej. 500)") else Text("Solo números, ej. 500") },
+                            trailingIcon = { if (paymentError) Icon(Icons.Default.ErrorOutline, contentDescription = "Error: pago inválido", tint = TaskyColors.Error) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             prefix = { Text("$ ") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color(0xFF1A1A1A),
-                                unfocusedTextColor = Color(0xFF1A1A1A)
+                                focusedTextColor = TaskyColors.TextPrimary,
+                                unfocusedTextColor = TaskyColors.TextPrimary
                             )
                         )
 
@@ -268,7 +290,7 @@ fun CreateJobScreen(
                             Surface(
                                 modifier = Modifier.fillMaxSize(),
                                 shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, Color.LightGray)
+                                border = BorderStroke(1.dp, TaskyColors.Border)
                             ) {
                                 AndroidView(
                                     modifier = Modifier.fillMaxSize(),
@@ -323,6 +345,27 @@ fun CreateJobScreen(
                                 )
                             }
 
+                            // Controles de zoom accesibles (alternativa a pellizco)
+                            Column(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                SmallFloatingActionButton(
+                                    onClick = { mapViewRef?.controller?.zoomIn() },
+                                    modifier = Modifier.size(48.dp),
+                                    containerColor = Color.White,
+                                    contentColor = brand
+                                ) { Text("+", fontWeight = FontWeight.Bold, color = brand) }
+                                SmallFloatingActionButton(
+                                    onClick = { mapViewRef?.controller?.zoomOut() },
+                                    modifier = Modifier.size(48.dp),
+                                    containerColor = Color.White,
+                                    contentColor = brand
+                                ) { Text("−", fontWeight = FontWeight.Bold, color = brand) }
+                            }
+
                             // Botón para centrar el mapa en la ubicación actual.
                             SmallFloatingActionButton(
                                 onClick = {
@@ -335,16 +378,28 @@ fun CreateJobScreen(
                                 },
                                 modifier = Modifier
                                     .align(Alignment.BottomEnd)
-                                    .padding(12.dp),
+                                    .padding(12.dp)
+                                    .size(48.dp),
                                 containerColor = Color.White,
-                                contentColor = Color(0xFF7B8EDB)
+                                contentColor = brand
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.MyLocation,
-                                    contentDescription = "Centrar en mi ubicación"
+                                    contentDescription = "Usar mi ubicación actual"
                                 )
                             }
                         }
+
+                        Text(
+                            text = "Ubicación seleccionada: ${String.format(java.util.Locale.US, "%.5f, %.5f", selectedLocation.latitude, selectedLocation.longitude)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TaskyColors.TextSecondary
+                        )
+                        Text(
+                            text = "Puedes tocar el mapa, usar los botones +/− o el botón de mi ubicación.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TaskyColors.TextSecondary
+                        )
 
                         // 6. Descripción
                         OutlinedTextField(
@@ -353,12 +408,13 @@ fun CreateJobScreen(
                             label = { Text("Descripción detallada") },
                             isError = descError,
                             supportingText = { if (descError) Text("Escribe de qué trata la chamba") },
+                            trailingIcon = { if (descError) Icon(Icons.Default.ErrorOutline, contentDescription = "Error: descripción requerida", tint = TaskyColors.Error) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
                             minLines = 3,
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color(0xFF1A1A1A),
-                                unfocusedTextColor = Color(0xFF1A1A1A)
+                                focusedTextColor = TaskyColors.TextPrimary,
+                                unfocusedTextColor = TaskyColors.TextPrimary
                             )
                         )
 
@@ -370,17 +426,31 @@ fun CreateJobScreen(
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text("Fecha") },
-                                    placeholder = { Text("YYYY-MM-DD") },
+                                    placeholder = { Text("Seleccionar fecha") },
                                     isError = dateTimeError,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
-                                    trailingIcon = { Icon(Icons.Default.DateRange, contentDescription = "Calendario") },
+                                    trailingIcon = {
+                                        if (dateTimeError) {
+                                            Icon(Icons.Default.ErrorOutline, contentDescription = "Error: fecha requerida", tint = TaskyColors.Error)
+                                        } else {
+                                            Icon(Icons.Default.DateRange, contentDescription = "Selector de fecha")
+                                        }
+                                    },
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color(0xFF1A1A1A),
-                                        unfocusedTextColor = Color(0xFF1A1A1A)
+                                        focusedTextColor = TaskyColors.TextPrimary,
+                                        unfocusedTextColor = TaskyColors.TextPrimary
                                     )
                                 )
-                                Spacer(modifier = Modifier.matchParentSize().background(Color.Transparent).clickable { showDatePicker = true })
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .clickable { showDatePicker = true }
+                                        .semantics {
+                                            role = Role.Button
+                                            contentDescription = if (date.isBlank()) "Seleccionar fecha. Sin fecha seleccionada" else "Fecha seleccionada: $date. Toca para cambiar"
+                                        }
+                                )
                             }
 
                             Box(modifier = Modifier.weight(1f)) {
@@ -389,21 +459,35 @@ fun CreateJobScreen(
                                     onValueChange = {},
                                     readOnly = true,
                                     label = { Text("Hora") },
-                                    placeholder = { Text("HH:MM") },
+                                    placeholder = { Text("Seleccionar hora") },
                                     isError = dateTimeError,
                                     modifier = Modifier.fillMaxWidth(),
                                     shape = RoundedCornerShape(16.dp),
-                                    trailingIcon = { Icon(Icons.Default.Schedule, contentDescription = "Reloj") },
+                                    trailingIcon = {
+                                        if (dateTimeError) {
+                                            Icon(Icons.Default.ErrorOutline, contentDescription = "Error: hora requerida", tint = TaskyColors.Error)
+                                        } else {
+                                            Icon(Icons.Default.Schedule, contentDescription = "Selector de hora")
+                                        }
+                                    },
                                     colors = OutlinedTextFieldDefaults.colors(
-                                        focusedTextColor = Color(0xFF1A1A1A),
-                                        unfocusedTextColor = Color(0xFF1A1A1A)
+                                        focusedTextColor = TaskyColors.TextPrimary,
+                                        unfocusedTextColor = TaskyColors.TextPrimary
                                     )
                                 )
-                                Spacer(modifier = Modifier.matchParentSize().background(Color.Transparent).clickable { showTimePicker = true })
+                                Box(
+                                    modifier = Modifier
+                                        .matchParentSize()
+                                        .clickable { showTimePicker = true }
+                                        .semantics {
+                                            role = Role.Button
+                                            contentDescription = if (time.isBlank()) "Seleccionar hora. Sin hora seleccionada" else "Hora seleccionada: $time. Toca para cambiar"
+                                        }
+                                )
                             }
                         }
                         if (dateTimeError) {
-                            Text("Falta seleccionar la fecha o la hora", color = Color.Red, style = MaterialTheme.typography.bodySmall)
+                            Text("Falta seleccionar la fecha o la hora", color = errorColor, style = MaterialTheme.typography.bodySmall)
                         }
 
                         // Diálogos emergentes
@@ -456,35 +540,52 @@ fun CreateJobScreen(
                             paymentError = pagoValidado == null || pagoValidado <= 0.0
                             descError = description.trim().isEmpty()
 
-                            val dateRegex = "^\\d{4}-\\d{2}-\\d{2}\$".toRegex()
-                            val timeRegex = "^\\d{2}:\\d{2}(:\\d{2})?\$".toRegex()
+                            val dateRegex = "^\\d{4}-\\d{2}-\\d{2}$".toRegex()
+                            val timeRegex = "^\\d{2}:\\d{2}(:\\d{2})?$".toRegex()
 
                             dateTimeError = !date.trim().matches(dateRegex) || !time.trim().matches(timeRegex)
 
                             if (!titleError && !paymentError && !descError && !dateTimeError) {
-                                // Aquí se le manda la acción final
-                                viewModel.guardarChamba(
-                                    jobId = jobIdToEdit,
-                                    imageUri = imageUri,
-                                    location = selectedLocation,
-                                    title = title,
-                                    category = selectedCategory,
-                                    payment = pagoValidado!!,
-                                    description = description,
-                                    date = date,
-                                    time = time,
-                                    onSuccess = onJobSaved // Pasamos el mensaje directo al padre
-                                )
+                                showConfirmDialog = true
                             }
                         },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                         shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B8EDB))
+                        colors = ButtonDefaults.buttonColors(containerColor = brand)
                     ) {
                         Text(
-                            text = if (jobIdToEdit != null) "Actualizar chamba" else "Publicar ahora",
+                            text = if (jobIdToEdit != null) "Actualizar trabajo" else "Publicar ahora",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium
+                        )
+                    }
+
+                    if (showConfirmDialog) {
+                        val pagoValidado = payment.toDoubleOrNull() ?: 0.0
+                        AlertDialog(
+                            onDismissRequest = { showConfirmDialog = false },
+                            title = { Text(if (jobIdToEdit != null) "Confirmar actualización" else "Confirmar publicación") },
+                            text = { Text("¿Deseas ${if (jobIdToEdit != null) "guardar los cambios de" else "publicar"} este trabajo? Podrás editarlo después desde tus trabajos.") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    showConfirmDialog = false
+                                    viewModel.guardarChamba(
+                                        jobId = jobIdToEdit,
+                                        imageUri = imageUri,
+                                        location = selectedLocation,
+                                        title = title,
+                                        category = selectedCategory,
+                                        payment = pagoValidado,
+                                        description = description,
+                                        date = date,
+                                        time = time,
+                                        onSuccess = onJobSaved
+                                    )
+                                }) { Text("Confirmar") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showConfirmDialog = false }) { Text("Revisar") }
+                            }
                         )
                     }
                 }

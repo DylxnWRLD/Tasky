@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -39,6 +40,9 @@ fun JobDetailScreen(
 ) {
     val state = viewModel.state
 
+    // Estado para diálogo de confirmación de borrado
+    var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+
     // Capa que dibuja la ubicación actual del dispositivo (si hay permiso).
     var myLocationOverlay by remember { mutableStateOf<MyLocationNewOverlay?>(null) }
     DisposableEffect(Unit) {
@@ -50,7 +54,7 @@ fun JobDetailScreen(
         viewModel.checkRejectionStatus(jobId)
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(Color(0xFF7B8EDB))) {
+    Box(modifier = Modifier.fillMaxSize().background(TaskyColors.Brand)) {
         if (state.isLoading && state.job == null) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center), color = Color.White)
         }
@@ -81,7 +85,7 @@ fun JobDetailScreen(
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     shape = RoundedCornerShape(topStart = 40.dp, topEnd = 40.dp),
-                    color = Color(0xFFF5F5F5)
+                    color = TaskyColors.Background
                 ) {
                     Column(
                         modifier = Modifier
@@ -93,12 +97,12 @@ fun JobDetailScreen(
                         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Surface(
                                 modifier = Modifier.size(80.dp),
-                                color = Color(0xFFE0E0E0),
+                                color = TaskyColors.SurfaceVariant,
                                 shape = RoundedCornerShape(16.dp)
                             ) {
                                 AsyncImage(
                                     model = job.imageUrl,
-                                    contentDescription = null,
+                                    contentDescription = "Foto del trabajo",
                                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)),
                                     contentScale = ContentScale.Crop
                                 )
@@ -107,8 +111,8 @@ fun JobDetailScreen(
                             Column {
                                 Text(job.title, fontWeight = FontWeight.Bold, fontSize = 22.sp, color = Color.Black)
                                 Spacer(Modifier.height(4.dp))
-                                Text("Categoría: ${job.category}", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
-                                Text("Pago: $${job.payment} MXN", color = Color(0xFF7B8EDB), fontWeight = FontWeight.Bold)
+                                Text("Categoría: ${job.category}", color = TaskyColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                                Text("Pago: $${job.payment} MXN", color = TaskyColors.Success, fontWeight = FontWeight.Bold)
 
                                 // --- CORRECCIÓN INTEGRACIÓN POSTGRES: MAPEO DEL ESTADO ACTUAL CONTRA EL CONSTRAINT ---
                                 val estadoLegible = when (job.status) {
@@ -120,7 +124,7 @@ fun JobDetailScreen(
                                 }
 
                                 Surface(
-                                    color = Color(0xFFE0E4F7),
+                                    color = TaskyColors.SurfaceVariant,
                                     shape = RoundedCornerShape(8.dp),
                                     modifier = Modifier.padding(top = 4.dp)
                                 ) {
@@ -129,7 +133,7 @@ fun JobDetailScreen(
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF4A59A1)
+                                        color = TaskyColors.BrandDark
                                     )
                                 }
                             }
@@ -160,7 +164,7 @@ fun JobDetailScreen(
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = Color(0xFF7B8EDB), modifier = Modifier.size(24.dp))
+                                    Icon(Icons.Default.LocationOn, contentDescription = null, tint = TaskyColors.Brand, modifier = Modifier.size(24.dp))
                                     Spacer(Modifier.width(12.dp))
                                     Text("Ubicación", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
                                 }
@@ -179,40 +183,75 @@ fun JobDetailScreen(
                                 Surface(
                                     modifier = Modifier.fillMaxWidth().height(180.dp),
                                     shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, Color.LightGray)
+                                    border = BorderStroke(1.dp, TaskyColors.Border)
                                 ) {
-                                    AndroidView(
-                                        modifier = Modifier.fillMaxSize(),
-                                        factory = { ctx ->
-                                            MapView(ctx).apply {
-                                                setTileSource(TaskyOsmTileSource)
-                                                overlays.add(CopyrightOverlay(ctx))
-                                                setMultiTouchControls(true)
-                                                setBuiltInZoomControls(false)
-                                                controller.setZoom(17.5)
-                                                controller.setCenter(locationPoint)
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        var detailMap by remember { mutableStateOf<org.osmdroid.views.MapView?>(null) }
+                                        AndroidView(
+                                            modifier = Modifier.fillMaxSize(),
+                                            factory = { ctx ->
+                                                MapView(ctx).apply {
+                                                    setTileSource(TaskyOsmTileSource)
+                                                    overlays.add(CopyrightOverlay(ctx))
+                                                    setMultiTouchControls(true)
+                                                    setBuiltInZoomControls(false)
+                                                    controller.setZoom(17.5)
+                                                    controller.setCenter(locationPoint)
 
-                                                val locationOverlay =
-                                                    MyLocationNewOverlay(GpsMyLocationProvider(ctx), this)
-                                                locationOverlay.setDrawAccuracyEnabled(true)
-                                                if (ctx.hasLocationPermission()) {
-                                                    locationOverlay.enableMyLocation()
-                                                }
-                                                overlays.add(locationOverlay)
-                                                myLocationOverlay = locationOverlay
+                                                    val locationOverlay =
+                                                        MyLocationNewOverlay(GpsMyLocationProvider(ctx), this)
+                                                    locationOverlay.setDrawAccuracyEnabled(true)
+                                                    if (ctx.hasLocationPermission()) {
+                                                        locationOverlay.enableMyLocation()
+                                                    }
+                                                    overlays.add(locationOverlay)
+                                                    myLocationOverlay = locationOverlay
 
-                                                val marker = Marker(this).apply {
-                                                    position = locationPoint
-                                                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                                                    title = job.title
+                                                    val marker = Marker(this).apply {
+                                                        position = locationPoint
+                                                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                                                        title = job.title
+                                                    }
+                                                    overlays.add(marker)
+                                                    detailMap = this
                                                 }
-                                                overlays.add(marker)
+                                            },
+                                            update = { mapView ->
+                                                mapView.controller.animateTo(locationPoint)
                                             }
-                                        },
-                                        update = { mapView ->
-                                            mapView.controller.animateTo(locationPoint)
+                                        )
+
+                                        Column(
+                                            modifier = Modifier
+                                                .align(Alignment.TopEnd)
+                                                .padding(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            SmallFloatingActionButton(
+                                                onClick = { detailMap?.controller?.zoomIn() },
+                                                modifier = Modifier.size(48.dp),
+                                                containerColor = Color.White,
+                                                contentColor = TaskyColors.Brand
+                                            ) { Text("+", fontWeight = FontWeight.Bold, color = TaskyColors.Brand) }
+                                            SmallFloatingActionButton(
+                                                onClick = { detailMap?.controller?.zoomOut() },
+                                                modifier = Modifier.size(48.dp),
+                                                containerColor = Color.White,
+                                                contentColor = TaskyColors.Brand
+                                            ) { Text("−", fontWeight = FontWeight.Bold, color = TaskyColors.Brand) }
                                         }
-                                    )
+
+                                        Text(
+                                            text = "Mapa de ubicación aproximada del trabajo. Usa los botones + y − para acercar o alejar.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = TaskyColors.TextSecondary,
+                                            modifier = Modifier
+                                                .align(Alignment.BottomStart)
+                                                .padding(8.dp)
+                                                .background(Color.White.copy(alpha = 0.85f), RoundedCornerShape(8.dp))
+                                                .padding(4.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -230,11 +269,11 @@ fun JobDetailScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column {
-                                    Text("Fecha", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Gray)
+                                    Text("Fecha", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TaskyColors.TextSecondary)
                                     Text(job.date, color = Color.Black)
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("Hora", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color.Gray)
+                                    Text("Hora", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = TaskyColors.TextSecondary)
                                     Text(job.time, color = Color.Black)
                                 }
                             }
@@ -253,7 +292,7 @@ fun JobDetailScreen(
                             ) {
                                 if (job.isClosed) {
                                     Surface(
-                                        color = Color(0xFFE8F5E9),
+                                        color = TaskyColors.SuccessContainer,
                                         shape = RoundedCornerShape(12.dp),
                                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                                     ) {
@@ -263,24 +302,24 @@ fun JobDetailScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text("¡Trabajo Asignado!", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
-                                                Text("Ya has elegido a un trabajador para esta chamba.", fontSize = 13.sp, color = Color.Gray)
+                                                Text("¡Trabajo Asignado!", fontWeight = FontWeight.Bold, color = TaskyColors.Success)
+                                                Text("Ya has elegido a un trabajador para esta chamba.", fontSize = 13.sp, color = TaskyColors.TextSecondary)
                                             }
 
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 job.acceptedWorkerId?.let { workerId ->
                                                     TextButton(onClick = { goToApplicants(jobId) }) {
-                                                        Text("Ver quién", fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                                                        Text("Ver quién", fontWeight = FontWeight.Bold, color = TaskyColors.Success)
                                                     }
                                                 }
 
                                                 Spacer(Modifier.width(4.dp))
 
                                                 if (state.isActionLoading) {
-                                                    CircularProgressIndicator(color = Color(0xFF2E7D32), modifier = Modifier.size(20.dp))
+                                                    CircularProgressIndicator(color = TaskyColors.Success, modifier = Modifier.size(20.dp))
                                                 } else {
                                                     TextButton(onClick = { viewModel.liberarTrabajo() }) {
-                                                        Text("Reabrir", fontWeight = FontWeight.Bold, color = Color.Red)
+                                                        Text("Reabrir", fontWeight = FontWeight.Bold, color = TaskyColors.Error)
                                                     }
                                                 }
                                             }
@@ -290,7 +329,7 @@ fun JobDetailScreen(
                                     Button(
                                         onClick = { goToApplicants(jobId) },
                                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B8EDB)),
+                                        colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.Brand),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
                                         Text("Ver postulantes", fontWeight = FontWeight.Bold, color = Color.White)
@@ -306,15 +345,15 @@ fun JobDetailScreen(
                                         modifier = Modifier.weight(1f).height(56.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = Color.White),
                                         shape = RoundedCornerShape(16.dp),
-                                        border = BorderStroke(1.dp, Color.Gray),
+                                        border = BorderStroke(1.dp, TaskyColors.TextSecondary),
                                         enabled = !job.isClosed
                                     ) {
                                         Text("Editar", fontWeight = FontWeight.Bold, color = Color.Black)
                                     }
                                     Button(
-                                        onClick = { viewModel.eliminarChamba { onDeleteSuccess() } },
+                                        onClick = { showDeleteConfirmDialog = true },
                                         modifier = Modifier.weight(1f).height(56.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color.Red),
+                                        colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.Error),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
                                         Text("Borrar", fontWeight = FontWeight.Bold, color = Color.White)
@@ -330,15 +369,15 @@ fun JobDetailScreen(
                                 state.isCurrentWorkerRejected -> {
                                     Card(
                                         modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE)),
-                                        border = BorderStroke(1.dp, Color(0xFFC62828)),
+                                        colors = CardDefaults.cardColors(containerColor = TaskyColors.ErrorContainer),
+                                        border = BorderStroke(1.dp, TaskyColors.Error),
                                         shape = RoundedCornerShape(16.dp)
                                     ) {
                                         Column(
                                             modifier = Modifier.padding(16.dp),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
-                                            Text(text = "Lo lamentamos", fontWeight = FontWeight.Bold, color = Color(0xFFC62828), fontSize = 16.sp)
+                                            Text(text = "Lo lamentamos", fontWeight = FontWeight.Bold, color = TaskyColors.Error, fontSize = 16.sp)
                                             Text(text = "No fuiste seleccionado para realizar este trabajo.", fontSize = 13.sp, color = Color.DarkGray)
                                         }
                                     }
@@ -350,7 +389,7 @@ fun JobDetailScreen(
                                         verticalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         Surface(
-                                            color = Color(0xFFE8F5E9),
+                                            color = TaskyColors.SuccessContainer,
                                             shape = RoundedCornerShape(16.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
@@ -359,7 +398,7 @@ fun JobDetailScreen(
                                                 modifier = Modifier.padding(16.dp),
                                                 fontSize = 15.sp,
                                                 fontWeight = FontWeight.Bold,
-                                                color = Color(0xFF2E7D32),
+                                                color = TaskyColors.Success,
                                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                                             )
                                         }
@@ -367,7 +406,7 @@ fun JobDetailScreen(
                                         Button(
                                             onClick = { viewModel.onStatusButtonClick() },
                                             modifier = Modifier.fillMaxWidth().height(56.dp),
-                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B8EDB)),
+                                            colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.Brand),
                                             shape = RoundedCornerShape(16.dp),
                                             enabled = !state.isActionLoading
                                         ) {
@@ -384,7 +423,7 @@ fun JobDetailScreen(
                                     Button(
                                         onClick = { },
                                         modifier = Modifier.fillMaxWidth().height(56.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color.Gray),
+                                        colors = ButtonDefaults.buttonColors(containerColor = TaskyColors.TextSecondary),
                                         shape = RoundedCornerShape(16.dp),
                                         enabled = false
                                     ) {
@@ -397,7 +436,7 @@ fun JobDetailScreen(
                                         onClick = { viewModel.onMainActionClick() },
                                         modifier = Modifier.fillMaxWidth().height(56.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (state.isApplied) Color.Red else Color(0xFF7B8EDB)
+                                            containerColor = if (state.isApplied) TaskyColors.Error else TaskyColors.Brand
                                         ),
                                         shape = RoundedCornerShape(16.dp),
                                         enabled = !state.isActionLoading && !state.isLoading
@@ -451,7 +490,7 @@ fun JobDetailScreen(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { viewModel.onDismissStatusDialog() }) {
-                        Text("Cancelar", color = Color.Red)
+                        Text("Cancelar", color = TaskyColors.Error)
                     }
                 }
             )
@@ -499,6 +538,24 @@ fun JobDetailScreen(
                 delay(3000)
                 viewModel.clearUserMessage()
             }
+        }
+
+        // --- DELETE CONFIRMATION DIALOG ---
+        if (showDeleteConfirmDialog) {
+            AlertDialog(
+                onDismissRequest = { showDeleteConfirmDialog = false },
+                title = { Text("Confirmar eliminación") },
+                text = { Text("¿Estás seguro de que quieres borrar este trabajo? Esta acción no se puede deshacer.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeleteConfirmDialog = false
+                        viewModel.eliminarChamba { onDeleteSuccess() }
+                    }) { Text("Confirmar", fontWeight = FontWeight.Bold, color = TaskyColors.Error) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeleteConfirmDialog = false }) { Text("Cancelar") }
+                }
+            )
         }
     }
 }

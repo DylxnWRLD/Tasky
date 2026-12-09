@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,7 +43,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import com.example.tasky.ui.theme.TaskyColors
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -125,10 +129,10 @@ fun WorkerProfileScreen(
                         viewModel.confirmAcceptance(workerId, jobId)
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF00D12F)
+                        containerColor = TaskyColors.Success
                     )
                 ) {
-                    Text("Confirmar", color = Color.Black)
+                    Text("Confirmar", color = Color.White)
                 }
             },
             dismissButton = {
@@ -160,7 +164,7 @@ fun WorkerProfileScreen(
                         viewModel.onConfirmRejectionClick()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red
+                        containerColor = TaskyColors.Error
                     )
                 ) {
                     Text("Confirmar", color = Color.White)
@@ -183,12 +187,12 @@ fun WorkerProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .background(Color(0xFFD6D9F5))
+                .background(TaskyColors.SurfaceVariant)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF8692E8))
+                    .background(TaskyColors.Brand)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -220,7 +224,7 @@ fun WorkerProfileScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator(
-                        color = Color(0xFF8692E8)
+                        color = TaskyColors.Brand
                     )
                 }
             } else {
@@ -273,7 +277,7 @@ private fun ReasonScreenContent(
         Text(
             text = "Especifica brevemente las razones por las cuales rechazas la solicitud de ${workerName ?: "este postulante"}.",
             fontSize = 16.sp,
-            color = Color.DarkGray,
+            color = TaskyColors.TextPrimary,
             fontWeight = FontWeight.Medium
         )
 
@@ -295,10 +299,10 @@ private fun ReasonScreenContent(
             onClick = onSubmit,
             enabled = reasonText.isNotBlank(),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Red
+                containerColor = TaskyColors.Error
             ),
             shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
         ) {
             Text(
                 "Confirmar y Enviar",
@@ -332,7 +336,7 @@ private fun WorkerProfileContent(
             ) {
                 AsyncImage(
                     model = worker.profileImage,
-                    contentDescription = null,
+                    contentDescription = "Foto de perfil de ${worker.name}",
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(CircleShape),
@@ -350,11 +354,16 @@ private fun WorkerProfileContent(
                     color = Color.Black
                 )
 
-                Row {
+                Row(
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "Calificación: ${worker.rating.toInt()} de 5 estrellas"
+                    }
+                ) {
                     repeat(5) { index ->
                         Text(
-                            text = if (index < worker.rating.toInt()) "⭐" else "☆ ",
-                            fontSize = 20.sp
+                            text = if (index < worker.rating.toInt()) "★" else "☆",
+                            fontSize = 20.sp,
+                            color = TaskyColors.Warning
                         )
                     }
                 }
@@ -367,9 +376,9 @@ private fun WorkerProfileContent(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = Color.LightGray
+                containerColor = Color.White
             ),
-            border = BorderStroke(1.dp, Color.Black)
+            border = BorderStroke(1.dp, TaskyColors.Border)
         ) {
             Column(
                 modifier = Modifier.padding(20.dp)
@@ -410,7 +419,7 @@ private fun WorkerProfileContent(
         state.error?.let { message ->
             Text(
                 text = message,
-                color = Color.Red,
+                color = TaskyColors.Error,
                 modifier = Modifier.padding(top = 16.dp),
                 fontWeight = FontWeight.Bold
             )
@@ -429,9 +438,9 @@ private fun WorkerActionSection(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFFFEBEE)
+                    containerColor = TaskyColors.ErrorContainer
                 ),
-                border = BorderStroke(1.dp, Color(0xFFC62828)),
+                border = BorderStroke(1.dp, TaskyColors.Error),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
@@ -440,7 +449,7 @@ private fun WorkerActionSection(
                     Text(
                         text = "Lo lamentamos",
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFC62828),
+                        color = TaskyColors.Error,
                         fontSize = 18.sp
                     )
 
@@ -449,7 +458,7 @@ private fun WorkerActionSection(
                     Text(
                         text = "No fuiste seleccionado para realizar este trabajo. ¡Éxito en tus siguientes postulaciones!",
                         fontSize = 14.sp,
-                        color = Color.DarkGray
+                        color = TaskyColors.TextPrimary
                     )
                 }
             }
@@ -459,9 +468,9 @@ private fun WorkerActionSection(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFE8F5E9)
+                    containerColor = TaskyColors.SuccessContainer
                 ),
-                border = BorderStroke(1.dp, Color(0xFF2E7D32)),
+                border = BorderStroke(1.dp, TaskyColors.Success),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Row(
@@ -474,13 +483,13 @@ private fun WorkerActionSection(
                         Text(
                             "Trabajador Seleccionado",
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF2E7D32)
+                            color = TaskyColors.Success
                         )
 
                         Text(
                             "Aceptaste a este usuario para realizar el trabajo.",
                             fontSize = 12.sp,
-                            color = Color.Gray
+                            color = TaskyColors.TextSecondary
                         )
                     }
                 }
@@ -491,15 +500,15 @@ private fun WorkerActionSection(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFF5F5F5)
+                    containerColor = TaskyColors.Background
                 ),
-                border = BorderStroke(1.dp, Color.LightGray),
+                border = BorderStroke(1.dp, TaskyColors.Border),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
                     text = "Esta vacante ya fue asignada a otro postulante.",
                     modifier = Modifier.padding(16.dp),
-                    color = Color.Gray,
+                    color = TaskyColors.TextSecondary,
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -513,12 +522,13 @@ private fun WorkerActionSection(
                 Button(
                     onClick = onRejectClicked,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red
+                        containerColor = TaskyColors.Error
                     ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .padding(end = 8.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Text(
                         "Rechazar",
@@ -530,16 +540,17 @@ private fun WorkerActionSection(
                 Button(
                     onClick = onAcceptClicked,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF00D12F)
+                        containerColor = TaskyColors.Success
                     ),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .weight(1f)
                         .padding(start = 8.dp)
+                        .heightIn(min = 48.dp)
                 ) {
                     Text(
                         "Aceptar",
-                        color = Color.Black,
+                        color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
                 }
