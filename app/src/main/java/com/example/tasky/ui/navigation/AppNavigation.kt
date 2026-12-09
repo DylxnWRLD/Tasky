@@ -111,7 +111,7 @@ fun AppNavigation() {
 
             RegisterRoute(
                 viewModel = viewModel,
-                onNavigateToLogin = { navController.popBackStack() },
+                onNavigateToLogin = { navController.navigateUp() },
                 onRegisterSuccess = {
                     Toast.makeText(
                         context,
@@ -137,7 +137,7 @@ fun AppNavigation() {
 
             ForgotPasswordRoute(
                 viewModel = viewModel,
-                onNavigateToLogin = { navController.popBackStack() },
+                onNavigateToLogin = { navController.navigateUp() },
                 onPasswordUpdated = {
                     Toast.makeText(
                         context,
@@ -176,7 +176,7 @@ fun AppNavigation() {
             JobDetailScreen(
                 jobId = jobId,
                 viewModel = detailViewModel,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 goToApplicants = { id ->
                     navController.navigate("applicants/$id")
                 },
@@ -203,7 +203,7 @@ fun AppNavigation() {
             CreateJobScreen(
                 viewModel = createViewModel,
                 jobIdToEdit = jobId,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 onJobSaved = { mensajeToast ->
                     Toast.makeText(contexto, mensajeToast, Toast.LENGTH_SHORT).show()
                     navController.popBackStack()
@@ -229,7 +229,7 @@ fun AppNavigation() {
                 jobId = jobId,
                 jobTitle = "Lista de Postulantes",
                 viewModel = applicantsViewModel,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 onApplicantClick = { workerId ->
                     navController.navigate("worker_profile/$workerId/$jobId")
                 }
@@ -261,7 +261,7 @@ fun AppNavigation() {
                 workerId = workerId,
                 jobId = jobId,
                 viewModel = profileViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = { navController.navigateUp() }
             )
         }
 
@@ -294,7 +294,7 @@ fun AppNavigation() {
             CreateJobScreen(
                 viewModel = createViewModel,
                 jobIdToEdit = null,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 onJobSaved = { mensaje ->
                     Toast.makeText(contexto, mensaje, Toast.LENGTH_SHORT).show()
                     navController.popBackStack()
@@ -333,7 +333,7 @@ fun AppNavigation() {
 
             UserProfileRoute(
                 viewModel = viewModel,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 onEditProfile = { viewModel.toggleEditing() },
                 onJobClick = { jobId -> navController.navigate("job_detail/$jobId") },
                 onViewAllJobsClick = { navController.navigate("user_jobs") }
@@ -347,7 +347,7 @@ fun AppNavigation() {
 
             UserJobsScreen(
                 viewModel = userJobsViewModel,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = { navController.navigateUp() },
                 onJobClick = { jobId -> navController.navigate("job_detail/$jobId") }
             )
         }
@@ -359,7 +359,7 @@ fun AppNavigation() {
             val jobRepository = remember { JobRepositoryImpl(contexto) }
 
             ReportScreen(
-                onBack = { navController.popBackStack() },
+                onBack = { navController.navigateUp() },
                 onEnviar = { textoReporte ->
                     scope.launch {
                         try {

@@ -299,6 +299,7 @@ fun CreateJobScreen(
                                             setTileSource(TaskyOsmTileSource)
                                             overlays.add(CopyrightOverlay(ctx))
                                             setMultiTouchControls(true)
+                                            setBuiltInZoomControls(false)
                                             controller.setZoom(16.0)
                                             controller.setCenter(selectedLocation)
 
